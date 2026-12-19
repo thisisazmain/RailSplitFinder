@@ -40,3 +40,19 @@ node build.mjs               # dist/chrome + dist/firefox
 Chrome: chrome://extensions → Developer mode → Load unpacked → dist/chrome.
 Firefox: about:debugging → This Firefox → Load Temporary Add-on →
 dist/firefox/manifest.json (temporary until signed).
+
+## Install (private launch v0.2.4)
+Download the zip for your browser from the GitHub Release, unzip it,
+and keep the folder somewhere permanent (not Downloads).
+
+Chrome: `chrome://extensions` → Developer mode → Load unpacked →
+select the unzipped folder. Then open a train search result on
+eticket.railway.gov.bd and reload the page once; the panel appears
+on the right with the version label in its header.
+
+Firefox: `about:debugging` → This Firefox → Load Temporary Add-on →
+select `manifest.json` in the unzipped folder (temporary until signed).
+
+Update: replace the folder contents with the new zip, click the
+reload arrow on the Extensions page, reload the railway tab, and
+confirm the new version label in the panel header.
