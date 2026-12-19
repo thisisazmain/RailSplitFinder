@@ -31,3 +31,12 @@ Tokens stay in memory and go only to the railway API.
 ```bash
 npm test
 ```
+
+## Build extension packages
+```bash
+python3 tools/make-icon.py   # once
+node build.mjs               # dist/chrome + dist/firefox
+```
+Chrome: chrome://extensions → Developer mode → Load unpacked → dist/chrome.
+Firefox: about:debugging → This Firefox → Load Temporary Add-on →
+dist/firefox/manifest.json (temporary until signed).
