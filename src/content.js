@@ -273,7 +273,7 @@
       o.legs.forEach((l, li) => {
         html += `<div class="leg"><div><b>${esc(l.from)} → ${esc(l.to)}</b><br>
           ${esc(l.dateLabel)}${l.timeLabel ? ", " + esc(l.timeLabel) : ""} · ${esc(l.type)} · ৳${l.fare}</div>
-          <div class="bookcol"><span class="ok">${l.online} seat${l.online === 1 ? "" : "s"}</span>
+          <div class="bookcol"><span class="ok">${l.online} online seat${l.online === 1 ? "" : "s"}</span>
           <a class="btn" target="_blank" rel="noopener" href="${esc(l.bookUrl)}">BOOK</a></div></div>`;
         if (li === scarcestIdx && o.tickets > 1) { /* marker below */ }
       });
