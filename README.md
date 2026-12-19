@@ -44,4 +44,8 @@ python3 tools/make-icon.py
 node build.mjs   # dist/chrome + dist/firefox
 ```
 
-MIT License. Not affiliated with Bangladesh Railway.
+## Found a bug? Need help?
+Open an issue: https://github.com/thisisazmain/RailSplitFinder/issues
+Please add a screenshot (hide your name/phone) and the version shown in the panel.
+
+Made by **Azmain**. MIT License. Not affiliated with Bangladesh Railway.

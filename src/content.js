@@ -85,6 +85,8 @@
     .ok{color:#1e6b3f;font-weight:600;white-space:nowrap}
     .bad{color:#b42318;font-weight:600;font-size:13px;padding:6px 0}
     .warn{font-size:12px;color:#52606d;padding:3px 0}
+    .sig{text-align:center;color:#8a7a63;font-size:12px;margin:10px 0 2px}
+    .sig a{color:#a8682f;font-weight:600;text-decoration:none}
     .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
     .muted{font-size:12px;color:#52606d}
     .msg{font-size:13px;color:#52606d}
@@ -126,6 +128,9 @@
     <div class="progress" id="progress"><span id="progressText"></span>
       <div class="bar"><i id="progressBar"></i></div></div>
     <div id="results"><div class="c msg">Press <b>Find tickets</b> — I'll check split tickets for your search, carefully and slowly to protect your ID. Seats are not held until you book.</div></div>
+    <div class="sig">Made by <b>Azmain</b> ·
+      <a href="https://github.com/thisisazmain/RailSplitFinder/issues"
+         target="_blank" rel="noopener">Report a bug / contact</a></div>
   </div>`;
 
   const $ = (id) => root.getElementById(id);
