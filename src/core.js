@@ -148,7 +148,9 @@ export function parseSearchResponse(json) {
     departureFullDate: t.departure_full_date ?? null,
     classes: (t.seat_types ?? []).map((s) => ({
       type: s.type,
-      fare: Number.parseFloat(s.fare) || 0,
+      // API fare excludes VAT for AC classes; site price includes it.
+      fare: Math.round((Number.parseFloat(s.fare) || 0) +
+        (Number.parseFloat(s.vat_amount) || 0)),
       online: s.seat_counts?.online ?? 0,
       offline: s.seat_counts?.offline ?? 0,
     })),

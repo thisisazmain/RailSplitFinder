@@ -128,3 +128,30 @@ test("request budget: spacing, rolling cap, block lock", () => {
   b.lockForBlock(t0);
   assert.equal(b.waitMs(t0 + 1000), SAFETY.blockLockMs - 1000);
 });
+
+test("AC fare includes VAT like the site price", () => {
+  const trains = parseSearchResponse({ data: { trains: [{
+    trip_number: "RUPSHA EXPRESS (728)", train_model: "728",
+    seat_types: [
+      { type: "AC_S", fare: "985.00", vat_amount: "147.75",
+        seat_counts: { online: 2, offline: 2 } },
+      { type: "S_CHAIR", fare: "495.00", vat_amount: "0.00",
+        seat_counts: { online: 0, offline: 0 } },
+    ] }] } });
+  assert.equal(trains[0].classes[0].fare, 1133);
+  assert.equal(trains[0].classes[1].fare, 495);
+});
+
+test("unticked seat types never appear in options", () => {
+  const legs = [{ fromIdx: 0, toIdx: 5, classes: [
+    { type: "AC_S", fare: 1133, online: 2 },
+    { type: "S_CHAIR", fare: 495, online: 3 },
+  ] }];
+  const opts = buildOptions({ legs, fromIdx: 0, toIdx: 5,
+    seatPreference: ["S_CHAIR"] });
+  assert.ok(opts.length >= 1);
+  assert.ok(opts.every((o) => o.legs.every((l) => l.type === "S_CHAIR")));
+  const none = buildOptions({ legs, fromIdx: 0, toIdx: 5,
+    seatPreference: ["SNIGDHA"] });
+  assert.equal(none.length, 0);
+});

@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.6";
+  const VERSION = "0.2.7";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
@@ -327,7 +327,7 @@
     };
   }
   function refilter() {
-    if (!hasResults || !port || !seatOrder.length) return;
+    if (!hasResults || !port) return;
     try { port.postMessage({ type: "refilter", options: currentOptions() }); } catch {}
   }
 
@@ -349,7 +349,15 @@
       }
       if (msg.type === "results") {
         hasResults = true;
-        renderOptions(msg.options, msg);
+        const filtered = (msg.options || []).filter((o) =>
+          o.legs.every((l) => seatOrder.includes(l.type)));
+        renderOptions(filtered, msg);
+        if (!filtered.length) {
+          $("results").innerHTML =
+            '<div class="empty">No option in the selected seat type(s) ' +
+            "from your last check. Tick another seat type, or press " +
+            "Find tickets to check again.</div>";
+        }
         if (msg.refiltered) setProgress(
           "Updated from your last check — no new search, no extra requests.", 1, 1);
       }
