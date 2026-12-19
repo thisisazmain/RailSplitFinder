@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.4";
+  const VERSION = "0.2.5";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
@@ -133,12 +133,15 @@
 
   // Seat types: start with searched class preferred; refreshed after
   // the first Find with real classes/fares from the API.
+  const ALL_SEAT_TYPES = ["S_CHAIR", "SNIGDHA", "AC_S", "AC_B",
+    "F_CHAIR", "F_BERTH", "SHOVAN", "SHULOV"];
   let seatOrder = [search.class];
   const seatFares = {};
   function renderSeats() {
     $("seatSummary").textContent = seatOrder.join(", ") || "Choose seat type";
     $("seatMenu").innerHTML = "";
-    const known = [...new Set([...seatOrder, ...Object.keys(seatFares)])];
+    const known = [...new Set([search.class, ...ALL_SEAT_TYPES,
+      ...seatOrder, ...Object.keys(seatFares)])];
     for (const type of known) {
       const label = document.createElement("label");
       const box = document.createElement("input");
