@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.3";
+  const VERSION = "0.2.4";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
@@ -35,14 +35,15 @@
     .title{font-weight:700;font-size:17px;color:#a8682f}
     .sub{font-size:12px;color:#52606d}
     .ver{margin-left:auto;font-size:11px;color:#8a94a0}
-    .collapse{border:1px solid #c9bfb0;background:#fff;border-radius:16px;padding:4px 10px;cursor:pointer;font-size:12px}
+    .collapse{border:1px solid #c9bfb0;background:#fff;border-radius:16px;height:28px;padding:0 12px;
+      cursor:pointer;font-size:12px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
     .tab{position:fixed;top:120px;right:0;background:#1e5c3a;color:#fff;border:0;
       border-radius:16px 0 0 16px;padding:10px 12px;font:600 13px Poppins,Arial;cursor:pointer;display:none}
     .tab.show{display:block}
     .c{border:1px solid #e3ddd3;border-radius:10px;background:#fff;padding:12px}
     .controls{display:flex;flex-direction:column;gap:10px}
     .l{display:block;font-size:12px;color:#52606d;font-weight:500;margin-bottom:4px}
-    .s{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;
+    .s{display:flex;justify-content:space-between;align-items:center;width:100%;height:42px;
       border:1px solid #c9bfb0;border-radius:8px;padding:0 10px;background:#fff;
       font:500 13px Poppins,Arial;color:#1f2933;cursor:pointer}
     select.s{appearance:none;-webkit-appearance:none;padding-right:34px;
@@ -55,10 +56,15 @@
     .m label{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}
     .m .fare{margin-left:auto;color:#52606d}
     .btn{border:0;border-radius:20px;background:#1e5c3a;color:#fff;font:600 12px Poppins,Arial;
-      padding:8px 14px;min-height:36px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+      padding:0 14px;height:40px;cursor:pointer;text-decoration:none;
+      display:inline-flex;align-items:center;justify-content:center;line-height:1;text-align:center}
+    .bookcol{display:flex;flex-direction:column;align-items:center;gap:5px;flex:0 0 auto}
+    .bookcol .btn{width:78px;height:36px;padding:0}
+    .bookcol .ok{text-align:center;line-height:1.2}
     .btn:disabled{opacity:.5;cursor:default}
-    .chip{border:1px solid #1e5c3a;border-radius:16px;padding:6px 12px;font:500 12px Poppins,Arial;
-      color:#1e5c3a;background:#fff;cursor:pointer}
+    .chip{border:1px solid #1e5c3a;border-radius:20px;padding:0 14px;height:36px;
+      font:500 12px Poppins,Arial;color:#1e5c3a;background:#fff;cursor:pointer;
+      display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:0 0 auto}
     .chip:disabled{opacity:.45;cursor:default}
     .stop{color:#b42318;border-color:#b42318}
     .find{flex:1;font-size:14px}
@@ -69,12 +75,12 @@
     .bar i{display:block;height:100%;background:#1e5c3a;width:0;transition:width .3s}
     .best{border:2px solid #1e5c3a}
     .gapcard{background:#fbeeee;border-color:#e8c4c4}
-    .opt-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+    .opt-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
     .opt-title{font-size:15px;color:#a8682f;font-weight:700}
     .opt-fare{font-size:18px;color:#1e6b3f;font-weight:700;white-space:nowrap}
     .opt-sub{font-size:12px;color:#52606d;margin:2px 0 6px}
-    .leg{display:flex;justify-content:space-between;align-items:center;gap:8px;
-      padding:8px 0;border-top:1px solid #eee;font-size:13px}
+    .leg{display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding:9px 0;border-top:1px solid #eee;font-size:13px;line-height:1.45}
     .ok{color:#1e6b3f;font-weight:600;white-space:nowrap}
     .bad{color:#b42318;font-weight:600;font-size:13px;padding:6px 0}
     .warn{font-size:12px;color:#52606d;padding:3px 0}
@@ -262,7 +268,7 @@
       o.legs.forEach((l, li) => {
         html += `<div class="leg"><div><b>${esc(l.from)} → ${esc(l.to)}</b><br>
           ${esc(l.dateLabel)}${l.timeLabel ? ", " + esc(l.timeLabel) : ""} · ${esc(l.type)} · ৳${l.fare}</div>
-          <div style="text-align:right"><span class="ok">${l.online} seats</span><br>
+          <div class="bookcol"><span class="ok">${l.online} seat${l.online === 1 ? "" : "s"}</span>
           <a class="btn" target="_blank" rel="noopener" href="${esc(l.bookUrl)}">BOOK</a></div></div>`;
         if (li === scarcestIdx && o.tickets > 1) { /* marker below */ }
       });
@@ -271,7 +277,7 @@
           ? `<div class="bad">${esc(w)}</div>` : `<div class="warn">${esc(w)}</div>`;
       }
       html += `<div class="foot"><span class="muted">${
-        o.tickets > 1 ? `Buy the scarcest first (${o.scarcest} seats)` : "Seats are not held until you book"}</span>
+        o.tickets > 1 ? `Buy the scarcest first (${o.scarcest} seat${o.scarcest === 1 ? "" : "s"})` : "Seats are not held until you book"}</span>
         <button class="chip" data-check="${i}">Check again</button></div>`;
       card.innerHTML = html;
       box.appendChild(card);
