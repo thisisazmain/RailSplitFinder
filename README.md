@@ -8,8 +8,24 @@ Free browser extension for [Bangladesh Railway e-ticket](https://eticket.railway
 Get the latest zip for your browser from [Releases](https://github.com/thisisazmain/RailSplitFinder/releases).
 
 ## Install (1 minute)
-**Chrome:** unzip → `chrome://extensions` → Developer mode → **Load unpacked** → select the folder.
-**Firefox:** unzip → `about:debugging` → This Firefox → **Load Temporary Add-on** → select `manifest.json`.
+
+### Chrome
+1. Download `RailSplitFinder-chrome-....zip` from [Releases](https://github.com/thisisazmain/RailSplitFinder/releases) and unzip it. Keep the unzipped folder — do not delete it after installing.
+
+![Step 1: download the Chrome zip](docs/install-1-download.png)
+
+2. Open `chrome://extensions` in Chrome.
+3. Turn ON **Developer mode** (top right).
+4. Click **Load unpacked** and select the unzipped folder.
+
+![Step 2: Developer mode and Load unpacked](docs/install-2-extensions.png)
+
+5. Search your journey on the railway site — the panel appears on the right.
+
+To update later: download the new zip, unzip over the same folder, then click the reload icon on the extension card in `chrome://extensions`.
+
+### Firefox
+Unzip the Firefox zip → `about:debugging` → This Firefox → **Load Temporary Add-on** → select `manifest.json`. (Firefox Add-ons store version coming after Mozilla review.)
 
 ## How to use
 1. Search your journey normally on the railway site and log in.
