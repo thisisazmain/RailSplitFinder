@@ -59,6 +59,7 @@ async function searchPair(fromCity, toCity, date, creds, signal) {
   if (cache.has(key)) return cache.get(key);
   const q = new URLSearchParams({
     from_city: fromCity, to_city: toCity, date_of_journey: formatApiDate(date),
+    seat_class: "ALL",
   });
   const json = await apiRequest(`/bookings/search-trips-v2?${q}`, { creds, signal });
   const trains = parseSearchResponse(json);
@@ -240,7 +241,7 @@ async function runScan(msg, port) {
     } else if (signal.stopped) {
       send({ type: "stopped", message: "Stopped." });
     } else {
-      send({ type: "error", message: "Couldn't check just now. Please try again in a little while." });
+      send({ type: "error", message: `Couldn't check just now (${e.message}). Please try again in a little while.` });
     }
   } finally {
     if (activeScan === signal) activeScan = null;

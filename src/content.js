@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.1";
+  const VERSION = "0.2.2";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
