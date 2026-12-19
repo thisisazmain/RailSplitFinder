@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.2";
+  const VERSION = "0.2.3";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
@@ -45,7 +45,10 @@
     .s{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;
       border:1px solid #c9bfb0;border-radius:8px;padding:0 10px;background:#fff;
       font:500 13px Poppins,Arial;color:#1f2933;cursor:pointer}
-    select.s{appearance:auto}
+    select.s{appearance:none;-webkit-appearance:none;padding-right:34px;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2352606d' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 12px center}
+    .chev{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:0 0 auto}
     .r{display:flex;gap:8px}.r>div{flex:1}
     .m{border:1px solid #1e5c3a;border-radius:8px;margin-top:2px;padding:4px 10px;font-size:13px;background:#f3f8f5;display:none}
     .m.open{display:block}
@@ -93,7 +96,7 @@
       <div><label class="l" for="train">Train</label>
         <select class="s" id="train"><option value="all">All trains</option></select></div>
       <div><span class="l">Seat type (first checked is preferred)</span>
-        <button class="s" id="seatToggle" type="button"><span id="seatSummary"></span><span>▾</span></button>
+        <button class="s" id="seatToggle" type="button"><span id="seatSummary"></span><span class="chev"><svg width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="#52606d" stroke-width="1.8" stroke-linecap="round"/></svg></span></button>
         <div class="m" id="seatMenu"></div></div>
       <div class="r">
         <div><label class="l" for="persons">Persons</label>

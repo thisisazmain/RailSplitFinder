@@ -20,12 +20,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class BlockedError extends Error {}
 class CheckError extends Error {}
 
-async function apiRequest(path, { method = "GET", body = null, creds, signal } = {}) {
+async function apiRequest(path, { method = "GET", body = null, creds, signal, onWait } = {}) {
   // Wait for budget (spacing + rolling cap + block lock), checking stop.
   for (;;) {
     if (signal?.stopped) throw new CheckError("stopped");
     const wait = budget.waitMs(Date.now());
     if (wait <= 0) break;
+    if (wait > 3500 && onWait) onWait(Math.ceil(wait / 1000));
     await sleep(Math.min(wait, 500));
   }
   const headers = { "Content-Type": "application/json" };
@@ -36,9 +37,15 @@ async function apiRequest(path, { method = "GET", body = null, creds, signal } =
   budget.record(Date.now());
   let res;
   try {
-    res = await fetch(BASE + path, {
-      method, headers, body: body ? JSON.stringify(body) : undefined,
-    });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    if (signal) signal.abort = () => ctrl.abort();
+    try {
+      res = await fetch(BASE + path, {
+        method, headers, body: body ? JSON.stringify(body) : undefined,
+        signal: ctrl.signal,
+      });
+    } finally { clearTimeout(timer); }
   } catch {
     throw new CheckError("network");
   }
@@ -61,7 +68,7 @@ async function searchPair(fromCity, toCity, date, creds, signal) {
     from_city: fromCity, to_city: toCity, date_of_journey: formatApiDate(date),
     seat_class: "ALL",
   });
-  const json = await apiRequest(`/bookings/search-trips-v2?${q}`, { creds, signal });
+  const json = await apiRequest(`/bookings/search-trips-v2?${q}`, { creds, signal, onWait: signal?.onWait });
   const trains = parseSearchResponse(json);
   cache.set(key, trains);
   return trains;
@@ -71,7 +78,7 @@ async function trainRoute(model, date, creds, signal) {
   const key = `r|${model}|${formatIsoDate(date)}`;
   if (cache.has(key)) return cache.get(key);
   const json = await apiRequest("/train-routes", {
-    method: "POST", creds, signal,
+    method: "POST", creds, signal, onWait: signal?.onWait,
     body: { model: String(model), departure_date_time: formatIsoDate(date) },
   });
   const route = parseRoutesResponse(json);
@@ -104,6 +111,9 @@ async function runScan(msg, port) {
   activeScan = signal;
   const send = (m) => { try { port.postMessage(m); } catch {} };
   const { search, options, creds } = msg;
+  signal.onWait = (secs) => send({ type: "progress", pause: true,
+    text: `Pausing to protect your ID — continuing in ${secs}s`,
+    done: signal.done || 0, total: signal.total || 1 });
   const searchDate = parseApiDate(search.doj);
   if (!searchDate) { send({ type: "error", message: "Could not read your search date." }); return; }
   if (!creds?.token) {
@@ -209,6 +219,7 @@ async function runScan(msg, port) {
           wait = budget.waitMs(Date.now());
         }
       }
+      signal.done = checked; signal.total = pairs.length;
       send({ type: "progress",
         text: `Checking ${checked + 1}/${pairs.length}: ${displayStation(pair.fromCity)} → ${displayStation(pair.toCity)} (${formatApiDate(pair.date)})`,
         done: checked, total: pairs.length, requests });
@@ -252,7 +263,7 @@ api.runtime.onConnect.addListener((port) => {
   if (port.name !== "rsf") return;
   port.onMessage.addListener((msg) => {
     if (msg?.type === "find") runScan(msg, port);
-    if (msg?.type === "stop" && activeScan) activeScan.stopped = true;
+    if (msg?.type === "stop" && activeScan) { activeScan.stopped = true; activeScan.abort?.(); }
     if (msg?.type === "siteRequest") budget.record(Date.now());
   });
 });
