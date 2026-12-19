@@ -14,6 +14,7 @@ const budget = new RequestBudget();
 const cache = new Map(); // pair/route results during session
 let deviceKey = null;    // rotated by API if present; memory only
 let activeScan = null;
+let lastScan = null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -106,6 +107,35 @@ function presentOptions(all, sortBy) {
   }));
 }
 
+
+function computeOptions(contexts, legsByTrain, options, searchDate) {
+  const all = [];
+  for (const ctx of contexts) {
+    const opts = buildOptions({
+      legs: legsByTrain.get(ctx.train.model),
+      fromIdx: ctx.fromIdx, toIdx: ctx.toIdx,
+      persons: options.persons, maxTickets: options.maxTickets,
+      nearby: options.nearby, maxGap: options.maxGap,
+      seatPreference: options.seatPreference,
+    });
+    for (const o of opts) {
+      o.trainName = ctx.train.name;
+      o.warnings = optionWarnings(o, ctx);
+      for (const l of o.legs) {
+        l.fromCity = ctx.stops[l.fromIdx].city;
+        l.toCity = ctx.stops[l.toIdx].city;
+        const d = legDate(ctx.stops, ctx.offsets, ctx.fromIdx, l.fromIdx, searchDate);
+        l.dateIso = formatApiDate(d);
+        l.dateLabel = formatApiDate(d).replace(/-/g, " ");
+        l.timeLabel = formatMinutes(ctx.stops[l.fromIdx].departure);
+        l.bookUrl = bookUrl({ fromCity: l.fromCity, toCity: l.toCity, date: d, seatClass: l.type });
+      }
+      all.push(o);
+    }
+  }
+  return presentOptions(all, options.sortBy);
+}
+
 async function runScan(msg, port) {
   const signal = { stopped: false };
   activeScan = signal;
@@ -177,32 +207,10 @@ async function runScan(msg, port) {
     const legsByTrain = new Map(contexts.map((c) => [c.train.model, []]));
     let checked = 0, failed = 0;
     const emit = (final = false) => {
-      const all = [];
-      for (const ctx of contexts) {
-        const opts = buildOptions({
-          legs: legsByTrain.get(ctx.train.model),
-          fromIdx: ctx.fromIdx, toIdx: ctx.toIdx,
-          persons: options.persons, maxTickets: options.maxTickets,
-          nearby: options.nearby, maxGap: options.maxGap,
-          seatPreference: options.seatPreference,
-        });
-        for (const o of opts) {
-          o.trainName = ctx.train.name;
-          o.warnings = optionWarnings(o, ctx);
-          for (const l of o.legs) {
-            l.fromCity = ctx.stops[l.fromIdx].city;
-            l.toCity = ctx.stops[l.toIdx].city;
-            const d = legDate(ctx.stops, ctx.offsets, ctx.fromIdx, l.fromIdx, searchDate);
-            l.dateIso = formatApiDate(d);
-            l.dateLabel = formatApiDate(d).replace(/-/g, " ");
-            l.timeLabel = formatMinutes(ctx.stops[l.fromIdx].departure);
-            l.bookUrl = bookUrl({ fromCity: l.fromCity, toCity: l.toCity, date: d, seatClass: l.type });
-          }
-          all.push(o);
-        }
-      }
+      lastScan = { contexts, legsByTrain, searchDate, checked,
+        total: pairs.length, failed, requests };
       send({ type: final ? "done" : "results",
-        options: presentOptions(all, options.sortBy),
+        options: computeOptions(contexts, legsByTrain, options, searchDate),
         checked, total: pairs.length, failed, requests });
     };
 
@@ -265,5 +273,15 @@ api.runtime.onConnect.addListener((port) => {
     if (msg?.type === "find") runScan(msg, port);
     if (msg?.type === "stop" && activeScan) { activeScan.stopped = true; activeScan.abort?.(); }
     if (msg?.type === "siteRequest") budget.record(Date.now());
+    if (msg?.type === "refilter" && lastScan) {
+      // Instant re-filter from the last scan's data — zero new requests.
+      try {
+        port.postMessage({ type: "results", refiltered: true,
+          options: computeOptions(lastScan.contexts, lastScan.legsByTrain,
+            msg.options, lastScan.searchDate),
+          checked: lastScan.checked, total: lastScan.total,
+          failed: lastScan.failed, requests: lastScan.requests });
+      } catch {}
+    }
   });
 });

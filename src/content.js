@@ -12,10 +12,11 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.5";
+  const VERSION = "0.2.6";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
+  let hasResults = false;
 
   const host = document.createElement("div");
   host.id = "rail-split-finder";
@@ -151,6 +152,7 @@
         if (box.checked) seatOrder.push(type);
         else seatOrder = seatOrder.filter((t) => t !== type);
         renderSeats();
+        refilter();
       });
       label.append(box, document.createTextNode(" " + type));
       if (seatFares[type] != null) {
@@ -313,6 +315,22 @@
     } catch {}
   }
 
+  function currentOptions() {
+    return {
+      trainModel: $("train").value,
+      seatPreference: [...seatOrder],
+      persons: +$("persons").value,
+      maxTickets: +$("maxtix").value,
+      nearby: +$("nearby").value,
+      maxGap: +$("gap").value,
+      sortBy: $("sort").value,
+    };
+  }
+  function refilter() {
+    if (!hasResults || !port || !seatOrder.length) return;
+    try { port.postMessage({ type: "refilter", options: currentOptions() }); } catch {}
+  }
+
   function startFind() {
     if (!seatOrder.length) { setProgress("Choose at least one seat type first.", 0, 1); return; }
     if (port) { try { port.disconnect(); } catch {} }
@@ -329,9 +347,15 @@
         renderTrains();
         renderSeats();
       }
-      if (msg.type === "results") renderOptions(msg.options, msg);
+      if (msg.type === "results") {
+        hasResults = true;
+        renderOptions(msg.options, msg);
+        if (msg.refiltered) setProgress(
+          "Updated from your last check — no new search, no extra requests.", 1, 1);
+      }
       if (msg.type === "done") {
         lastResultsAt = Date.now();
+        hasResults = true;
         setProgress(msg.checked != null
           ? `Done — checked ${msg.checked}/${msg.total} pairs (${msg.requests} requests).` : null,
           msg.checked, msg.total);
@@ -348,15 +372,7 @@
     });
     port.postMessage({
       type: "find", search, creds: creds(),
-      options: {
-        trainModel: $("train").value,
-        seatPreference: [...seatOrder],
-        persons: +$("persons").value,
-        maxTickets: +$("maxtix").value,
-        nearby: +$("nearby").value,
-        maxGap: +$("gap").value,
-        sortBy: $("sort").value,
-      },
+      options: currentOptions(),
     });
   }
 
@@ -379,4 +395,7 @@
     setProgress("Stopped.", 0, 1);
   });
   $("watch").addEventListener("change", (e) => { if (!e.target.checked) stopWatch(); });
+  for (const id of ["persons", "maxtix", "nearby", "gap", "sort"]) {
+    $(id).addEventListener("change", refilter);
+  }
 })();
