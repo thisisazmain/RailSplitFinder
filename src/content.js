@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.0";
+  const VERSION = "0.2.1";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
@@ -153,21 +153,56 @@
   renderSeats();
   $("seatToggle").addEventListener("click", () => $("seatMenu").classList.toggle("open"));
 
-  // Trains from page text (no extra request before Find).
-  function scrapeTrains() {
-    const names = new Set();
-    const text = document.body?.innerText || "";
-    for (const m of text.matchAll(/([A-Z][A-Z ]+EXPRESS \(\d+\))/g)) names.add(m[1].trim());
+  // Train choices are primary: each train by name first, then
+  // "All trains" as an option in the same dropdown. Names are read
+  // from the page (no extra request before Find), watching for the
+  // results to finish loading.
+  const knownTrains = new Map(); // model -> name
+  let trainTouched = false;
+  $("train").addEventListener("change", () => { trainTouched = true; });
+  function renderTrains() {
     const select = $("train");
-    for (const name of names) {
-      const model = /\((\d+)\)/.exec(name)?.[1];
+    const current = select.value;
+    select.innerHTML = "";
+    for (const [model, name] of knownTrains) {
       const opt = document.createElement("option");
-      opt.value = model; opt.textContent = `This train only: ${name}`;
+      opt.value = model;
+      opt.textContent = `This train only: ${name}`;
       select.appendChild(opt);
     }
-    if (names.size === 1) select.selectedIndex = 1;
+    const all = document.createElement("option");
+    all.value = "all";
+    all.textContent = "All trains";
+    select.appendChild(all);
+    if (trainTouched && [...select.options].some((o) => o.value === current)) {
+      select.value = current;
+    } else if (knownTrains.size) {
+      select.selectedIndex = 0; // primary: first train by name
+    } else {
+      select.value = "all";
+    }
   }
-  setTimeout(scrapeTrains, 1500);
+  function scrapeTrains() {
+    const text = document.body?.innerText || "";
+    let changed = false;
+    for (const m of text.matchAll(/([A-Z][A-Z .'-]*\(\d{3}\))/g)) {
+      const name = m[1].trim().replace(/\s+/g, " ");
+      const model = /\((\d+)\)/.exec(name)?.[1];
+      if (model && !knownTrains.has(model) && /EXPRESS|MAIL|INTERCITY|LOCAL/.test(name)) {
+        knownTrains.set(model, name);
+        changed = true;
+      }
+    }
+    if (changed) renderTrains();
+    return knownTrains.size;
+  }
+  renderTrains();
+  scrapeTrains();
+  const trainObserver = new MutationObserver(() => {
+    if (scrapeTrains() > 0) trainObserver.disconnect();
+  });
+  trainObserver.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => trainObserver.disconnect(), 20000);
 
   $("collapse").addEventListener("click", () => {
     $("panel").classList.add("hidden"); $("tab").classList.add("show");
@@ -275,16 +310,11 @@
     port.onMessage.addListener((msg) => {
       if (msg.type === "progress") setProgress(msg.text, msg.done, msg.total);
       if (msg.type === "trains") {
-        const select = $("train");
-        const current = select.value;
-        select.innerHTML = '<option value="all">All trains</option>';
         for (const t of msg.trains) {
-          const opt = document.createElement("option");
-          opt.value = t.model; opt.textContent = `This train only: ${t.name}`;
-          select.appendChild(opt);
+          knownTrains.set(String(t.model), t.name);
           for (const c of t.classes) seatFares[c.type] = c.fare;
         }
-        select.value = [...select.options].some((o) => o.value === current) ? current : "all";
+        renderTrains();
         renderSeats();
       }
       if (msg.type === "results") renderOptions(msg.options, msg);

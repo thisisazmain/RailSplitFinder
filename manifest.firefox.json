@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rail Split Finder",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Find split-ticket options on Bangladesh Railway e-ticket without repeated searching.",
   "permissions": [],
   "host_permissions": ["https://eticket.railway.gov.bd/*", "https://railspaapi.shohoz.com/*"],
