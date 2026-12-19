@@ -1,58 +1,47 @@
 # Rail Split Finder
 
-Find split-ticket options on Bangladesh Railway e-ticket
-(eticket.railway.gov.bd) **without repeated searching**.
+**No direct ticket? Find split tickets in one check — without searching again and again.**
 
-You search on the official site as usual. The extension reads your
-From, To, date and class, checks split tickets on your train (or all
-trains on that route), and shows the best few options in a side panel:
-legs, date/time, class, seats left, total price including the Tk20
-online charge, and a BOOK button per leg — scarcest first. You book
-each ticket yourself on the official site.
+Free browser extension for [Bangladesh Railway e-ticket](https://eticket.railway.gov.bd). Chrome + Firefox, computer browsers.
 
-Primary goal: travel as comfortably as possible, purchase as quickly
-as possible. No garbage values or information you don't need while
-purchasing.
+## Download
+Get the latest zip for your browser from [Releases](https://github.com/thisisazmain/RailSplitFinder/releases).
 
-## Status
-Personal use first. Chrome + Firefox (computer browsers), one codebase.
-Core logic + tests done; panel UI next. See `docs/SPEC.md`.
+## Install (1 minute)
+**Chrome:** unzip → `chrome://extensions` → Developer mode → **Load unpacked** → select the folder.
+**Firefox:** unzip → `about:debugging` → This Firefox → **Load Temporary Add-on** → select `manifest.json`.
 
-## Safety / ban prevention
-Manual Find only, one request at a time, at least 3s spacing, max 8
-requests per rolling minute, first 8 most useful pairs then a visible
-protective pause, cap 24 pair-checks per journey, Check again locked
-2 minutes, Watch max 4 pairs every 5 minutes for max 30 minutes, any
-block response stops everything with a 10-minute self-lock and no
-retry. No auto-booking, seat locking, CAPTCHA/OTP or payment handling.
-Tokens stay in memory and go only to the railway API.
+## How to use
+1. Search your journey normally on the railway site and log in.
+2. The Rail Split Finder panel appears on the right of the results page.
+3. Choose your train (or All trains), seat type, persons → **Find tickets**.
+4. Best split options appear first: legs, dates, times, seats left, total price including charges.
+5. Press **BOOK** on each leg and buy on the official site — scarcest leg first.
 
-## Develop
+## What it finds
+- Up to **3 tickets** on the same train covering your journey
+- Start/end up to **2 stations** before or after yours
+- Small gaps (max 2 stations) clearly warned in red: **NO TICKET** for that stretch
+- Correct dates even when the train crosses midnight
+- Only online-bookable seats counted
+
+## Safe for your railway ID
+- You press Find yourself — nothing runs automatically
+- One request at a time, slow spacing, max 8 requests per minute
+- Visible protective pauses; stops immediately if the site says slow down
+- No auto-booking, no seat holding, no CAPTCHA/OTP/payment handling
+- Your login stays in your browser; nothing is sent anywhere except the railway site
+
+## Good to know
+- Seats are **not held** until you book — buy the scarcest leg first
+- A full check takes about 2–3 minutes because of the careful timing
+- Phone Chrome does not support extensions; use a computer browser
+
+## Build from source
 ```bash
 npm test
+python3 tools/make-icon.py
+node build.mjs   # dist/chrome + dist/firefox
 ```
 
-## Build extension packages
-```bash
-python3 tools/make-icon.py   # once
-node build.mjs               # dist/chrome + dist/firefox
-```
-Chrome: chrome://extensions → Developer mode → Load unpacked → dist/chrome.
-Firefox: about:debugging → This Firefox → Load Temporary Add-on →
-dist/firefox/manifest.json (temporary until signed).
-
-## Install (private launch v0.2.4)
-Download the zip for your browser from the GitHub Release, unzip it,
-and keep the folder somewhere permanent (not Downloads).
-
-Chrome: `chrome://extensions` → Developer mode → Load unpacked →
-select the unzipped folder. Then open a train search result on
-eticket.railway.gov.bd and reload the page once; the panel appears
-on the right with the version label in its header.
-
-Firefox: `about:debugging` → This Firefox → Load Temporary Add-on →
-select `manifest.json` in the unzipped folder (temporary until signed).
-
-Update: replace the folder contents with the new zip, click the
-reload arrow on the Extensions page, reload the railway tab, and
-confirm the new version label in the panel header.
+MIT License. Not affiliated with Bangladesh Railway.
