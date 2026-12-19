@@ -12,7 +12,7 @@
   window.__rsfPanel = true;
 
   const api = globalThis.browser ?? globalThis.chrome;
-  const VERSION = "0.2.7";
+  const VERSION = "0.2.8";
   let port = null;
   let lastResultsAt = 0;
   let watchTimer = null, watchUntil = 0;
@@ -138,6 +138,7 @@
     "F_CHAIR", "F_BERTH", "SHOVAN", "SHULOV"];
   let seatOrder = [search.class];
   const seatFares = {};
+  let seatWays = {};
   function renderSeats() {
     $("seatSummary").textContent = seatOrder.join(", ") || "Choose seat type";
     $("seatMenu").innerHTML = "";
@@ -155,11 +156,11 @@
         refilter();
       });
       label.append(box, document.createTextNode(" " + type));
-      if (seatFares[type] != null) {
-        const fare = document.createElement("span");
-        fare.className = "fare";
-        fare.textContent = "৳" + seatFares[type];
-        label.appendChild(fare);
+      if (seatWays[type] != null) {
+        const w = document.createElement("span");
+        w.className = "fare";
+        w.textContent = seatWays[type] + (seatWays[type] === 1 ? " way" : " ways");
+        label.appendChild(w);
       }
       $("seatMenu").appendChild(label);
     }
@@ -181,7 +182,7 @@
     for (const [model, name] of knownTrains) {
       const opt = document.createElement("option");
       opt.value = model;
-      opt.textContent = `This train only: ${name}`;
+      opt.textContent = name;
       select.appendChild(opt);
     }
     const all = document.createElement("option");
@@ -254,7 +255,7 @@
     box.innerHTML = "";
     if (!options.length) {
       box.innerHTML = `<div class="c msg">${esc(meta.message ||
-        "No split option found yet. Checking continues — or try All trains / more seat types.")}</div>`;
+        "No option found in the checked pairs. Try All trains, more seat types, or check again later — seats open up when payments fail.")}</div>`;
       return;
     }
     options.forEach((o, i) => {
@@ -347,6 +348,7 @@
         renderTrains();
         renderSeats();
       }
+      if (msg.ways) { seatWays = msg.ways; renderSeats(); }
       if (msg.type === "results") {
         hasResults = true;
         const filtered = (msg.options || []).filter((o) =>

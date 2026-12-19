@@ -136,6 +136,16 @@ function computeOptions(contexts, legsByTrain, options, searchDate) {
   return presentOptions(all, options.sortBy);
 }
 
+const ALL_TYPES = ["S_CHAIR","SNIGDHA","AC_S","AC_B","F_CHAIR","F_BERTH","SHOVAN","SHULOV"];
+function waysPerType(contexts, legsByTrain, options, searchDate) {
+  const ways = {};
+  for (const type of ALL_TYPES) {
+    ways[type] = computeOptions(contexts, legsByTrain,
+      { ...options, seatPreference: [type] }, searchDate).length;
+  }
+  return ways;
+}
+
 async function runScan(msg, port) {
   const signal = { stopped: false };
   activeScan = signal;
@@ -150,6 +160,7 @@ async function runScan(msg, port) {
     send({ type: "error", message: "Please log in on the railway site first, then press Find tickets." });
     return;
   }
+  cache.clear(); // fresh data every Find; never reuse stale seats
   let requests = 0;
   const counted = async (fn) => { requests++; return fn(); };
   try {
@@ -199,10 +210,7 @@ async function runScan(msg, port) {
       }
     }
     // Most useful first: exact journey, then shorter station distance.
-    const pairs = [...pairMap.values()].sort((a, b) => {
-      const exact = (p) => (p.fromCity === search.fromcity && p.toCity === search.tocity ? 0 : 1);
-      return exact(a) - exact(b);
-    }).slice(0, SAFETY.maxPairsPerJourney);
+    const pairs = [...pairMap.values()].slice(0, SAFETY.maxPairsPerJourney);
 
     const legsByTrain = new Map(contexts.map((c) => [c.train.model, []]));
     let checked = 0, failed = 0;
@@ -210,6 +218,7 @@ async function runScan(msg, port) {
       lastScan = { contexts, legsByTrain, searchDate, checked,
         total: pairs.length, failed, requests };
       send({ type: final ? "done" : "results",
+        ways: final ? waysPerType(contexts, legsByTrain, options, searchDate) : undefined,
         options: computeOptions(contexts, legsByTrain, options, searchDate),
         checked, total: pairs.length, failed, requests });
     };
@@ -277,6 +286,7 @@ api.runtime.onConnect.addListener((port) => {
       // Instant re-filter from the last scan's data — zero new requests.
       try {
         port.postMessage({ type: "results", refiltered: true,
+          ways: waysPerType(lastScan.contexts, lastScan.legsByTrain, msg.options, lastScan.searchDate),
           options: computeOptions(lastScan.contexts, lastScan.legsByTrain,
             msg.options, lastScan.searchDate),
           checked: lastScan.checked, total: lastScan.total,

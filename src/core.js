@@ -165,29 +165,44 @@ export function parseSearchResponse(json) {
 export function candidatePairs({ stops, fromIdx, toIdx, nearby = 2 }) {
   const lo = Math.max(0, fromIdx - nearby);
   const hi = Math.min(stops.length - 1, toIdx + nearby);
-  const pairs = [];
+  const all = [];
   for (let a = lo; a <= hi; a++) {
     for (let b = a + 1; b <= hi; b++) {
       if (a >= toIdx || b <= fromIdx) continue; // must overlap journey
-      pairs.push({ fromIdx: a, toIdx: b });
+      all.push({ fromIdx: a, toIdx: b });
     }
   }
-  const usefulness = (p) => {
-    const exact = p.fromIdx === fromIdx && p.toIdx === toIdx ? 0 : 1;
-    const touches = (p.fromIdx === fromIdx ? 0 : 1) + (p.toIdx === toIdx ? 0 : 1);
-    const distance = Math.abs(p.fromIdx - fromIdx) + Math.abs(p.toIdx - toIdx);
-    const coverage = -(Math.min(p.toIdx, toIdx) - Math.max(p.fromIdx, fromIdx));
-    return [exact, touches, distance, coverage];
+  // Order so the first ~24 checks can actually form splits anywhere on
+  // the route: direct first, then from->split / split->to for every
+  // interior station (evenly, middle-out), then nearby variants, then rest.
+  const key = (p) => p.fromIdx + "-" + p.toIdx;
+  const byKey = new Map(all.map((p) => [key(p), p]));
+  const ordered = [], seen = new Set();
+  const add = (a, b) => {
+    const p = byKey.get(a + "-" + b);
+    if (p && !seen.has(key(p))) { seen.add(key(p)); ordered.push(p); }
   };
-  pairs.sort((x, y) => {
-    const ux = usefulness(x), uy = usefulness(y);
-    for (let i = 0; i < ux.length; i++) if (ux[i] !== uy[i]) return ux[i] - uy[i];
-    return x.fromIdx - y.fromIdx || x.toIdx - y.toIdx;
-  });
-  return pairs;
+  add(fromIdx, toIdx); // direct
+  const interior = [];
+  for (let sIdx = fromIdx + 1; sIdx < toIdx; sIdx++) interior.push(sIdx);
+  const mid = (fromIdx + toIdx) / 2;
+  interior.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  for (const sIdx of interior) { add(fromIdx, sIdx); add(sIdx, toIdx); }
+  // Nearby start/end variants of direct and split legs.
+  for (let d = 1; d <= nearby; d++) {
+    add(fromIdx - d, toIdx); add(fromIdx, toIdx + d);
+    add(fromIdx + d, toIdx); add(fromIdx, toIdx - d);
+    for (const sIdx of interior) {
+      add(fromIdx - d, sIdx); add(sIdx, toIdx + d);
+    }
+  }
+  // Gap variants: split legs ending/starting 1-2 stations apart.
+  for (const sIdx of interior) {
+    add(fromIdx, sIdx); add(sIdx + 1, toIdx); add(sIdx + 2, toIdx);
+  }
+  for (const p of all) if (!seen.has(key(p))) ordered.push(p);
+  return ordered;
 }
-
-// ---------- building options ----------
 
 // legs: checked availability, one entry per pair:
 //   { fromIdx, toIdx, classes: [{type, fare, online}] }

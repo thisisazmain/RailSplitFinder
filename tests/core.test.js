@@ -155,3 +155,17 @@ test("unticked seat types never appear in options", () => {
     seatPreference: ["SNIGDHA"] });
   assert.equal(none.length, 0);
 });
+
+test("first 24 pairs cover split points across a long route", () => {
+  const stops = Array.from({ length: 24 }, (_, i) => ({ city: "S" + i }));
+  const pairs = candidatePairs({ stops, fromIdx: 5, toIdx: 23, nearby: 2 })
+    .slice(0, 24);
+  assert.deepEqual(pairs[0], { fromIdx: 5, toIdx: 23 }); // direct first
+  const starts = new Set(pairs.map((p) => p.fromIdx));
+  const ends = new Set(pairs.map((p) => p.toIdx));
+  // Split stations in the middle of the route are reachable both ways.
+  for (const s of [10, 14, 18]) {
+    assert.ok(ends.has(s), "leg ending at " + s);
+    assert.ok(starts.has(s), "leg starting at " + s);
+  }
+});
