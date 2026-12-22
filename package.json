@@ -1,8 +1,10 @@
 {
   "name": "rail-split-finder",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Find split-ticket options on Bangladesh Railway e-ticket without repeated searching.",
-  "scripts": { "test": "node --test tests/*.test.js" }
+  "description": "Bangladesh Railway split ticket finder for sold-out direct trains.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
 }

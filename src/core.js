@@ -7,14 +7,17 @@
 
 export const SERVICE_CHARGE_PER_SEAT = 20; // Tk, per seat per leg
 
-// Approved safer timing plan (2026-12-19). Designed to stay under the
-// reported 10-requests-per-minute block rule; not a guarantee.
+// Timing presets are chosen in Settings. Balanced/Gentle stay at
+// 8 requests/minute; the Fast default uses 8 pair checks, a 35-second
+// pause, and a 12/minute cap. No timing can be guaranteed safe.
 export const SAFETY = Object.freeze({
-  minSpacingMs: 3000,          // at least 3s between requests
+  minSpacingMs: 2500,          // pair checks stay responsive
+  batchSize: 4,                // fast checks in small batches
+  batchPauseMs: 25000,         // then a short protective pause
   maxPerMinute: 8,             // hard budget in any rolling 60s
   windowMs: 60000,
-  firstPhasePairs: 8,          // most useful pairs first, then pause
-  maxPairsPerJourney: 24,      // then user must wait + press Continue
+  quickPhaseMaxPairChecks: 8,  // first batch before protective pause
+  maxPairsPerJourney: 24,      // hard cap for one manual Find
   checkAgainLockMs: 120000,    // 2 min after a scan
   watchMaxPairs: 4,
   watchIntervalMs: 300000,     // 5 min
@@ -97,6 +100,9 @@ export function findStationIndex(stops, name) {
 // arrival_time, departure_time, halt, duration}], total_duration}
 export function parseRoutesResponse(json) {
   const data = json?.data ?? {};
+  if (!Array.isArray(data.routes) || !data.routes.length) {
+    throw new Error("route data unavailable");
+  }
   const stops = (data.routes ?? []).map((r) => ({
     city: r.city,
     arrival: parseTimeToMinutes(r.arrival_time),
@@ -139,7 +145,8 @@ export function legDate(stops, offsets, fromIdx, idx, searchDate) {
 // offline}, trip_id, trip_route_id}]}]}. One request returns all
 // trains and all seat classes for the pair/date.
 export function parseSearchResponse(json) {
-  const trains = json?.data?.trains ?? [];
+  const trains = json?.data?.trains;
+  if (!Array.isArray(trains)) throw new Error("search data unavailable");
   return trains.map((t) => ({
     name: t.trip_number,
     model: t.train_model ?? null,
@@ -162,7 +169,8 @@ export function parseSearchResponse(json) {
 // All station pairs worth checking for one train, most useful first.
 // Candidate stations run from fromIdx-nearby to toIdx+nearby; a pair
 // must overlap the user's journey.
-export function candidatePairs({ stops, fromIdx, toIdx, nearby = 2 }) {
+export function candidatePairs({ stops, fromIdx, toIdx, nearby = 2,
+  maxGap = 2, maxTickets = 3 }) {
   const lo = Math.max(0, fromIdx - nearby);
   const hi = Math.min(stops.length - 1, toIdx + nearby);
   const all = [];
@@ -178,29 +186,46 @@ export function candidatePairs({ stops, fromIdx, toIdx, nearby = 2 }) {
   const key = (p) => p.fromIdx + "-" + p.toIdx;
   const byKey = new Map(all.map((p) => [key(p), p]));
   const ordered = [], seen = new Set();
-  const add = (a, b) => {
+  const add = (a, b, phase = "more") => {
     const p = byKey.get(a + "-" + b);
-    if (p && !seen.has(key(p))) { seen.add(key(p)); ordered.push(p); }
+    if (p && !seen.has(key(p))) {
+      seen.add(key(p));
+      ordered.push({ ...p, phase });
+    }
   };
-  add(fromIdx, toIdx); // direct
+  add(fromIdx, toIdx, "quick"); // direct
   const interior = [];
   for (let sIdx = fromIdx + 1; sIdx < toIdx; sIdx++) interior.push(sIdx);
   const mid = (fromIdx + toIdx) / 2;
   interior.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
-  for (const sIdx of interior) { add(fromIdx, sIdx); add(sIdx, toIdx); }
+  if (maxTickets > 1) {
+    // Quick/core phase: exact split legs, middle-out, so a complete
+    // split can form anywhere on the route within a few checks.
+    for (const sIdx of interior) {
+      add(fromIdx, sIdx, "quick"); add(sIdx, toIdx, "quick");
+    }
+  }
   // Nearby start/end variants of direct and split legs.
   for (let d = 1; d <= nearby; d++) {
     add(fromIdx - d, toIdx); add(fromIdx, toIdx + d);
-    add(fromIdx + d, toIdx); add(fromIdx, toIdx - d);
-    for (const sIdx of interior) {
-      add(fromIdx - d, sIdx); add(sIdx, toIdx + d);
+    if (maxGap >= d) { add(fromIdx + d, toIdx); add(fromIdx, toIdx - d); }
+    if (maxTickets > 1) {
+      for (const sIdx of interior) {
+        add(fromIdx - d, sIdx); add(sIdx, toIdx + d);
+      }
     }
   }
-  // Gap variants: split legs ending/starting 1-2 stations apart.
-  for (const sIdx of interior) {
-    add(fromIdx, sIdx); add(sIdx + 1, toIdx); add(sIdx + 2, toIdx);
+  // Gap variants only when the user allows a gap.
+  if (maxTickets > 1 && maxGap > 0) {
+    for (const sIdx of interior) {
+      for (let g = 1; g <= maxGap; g++) add(sIdx + g, toIdx);
+    }
   }
-  for (const p of all) if (!seen.has(key(p))) ordered.push(p);
+  if (maxTickets > 1) {
+    for (const p of all) {
+      if (!seen.has(key(p))) ordered.push({ ...p, phase: "more" });
+    }
+  }
   return ordered;
 }
 
@@ -215,6 +240,7 @@ export function buildOptions({
   persons = 1, maxTickets = 3, nearby = 2, maxGap = 2,
   seatPreference = [], // ticked types, first = preferred
 }) {
+  if (!seatPreference.length) return [];
   const usable = [];
   for (const leg of legs) {
     for (const c of leg.classes) {
@@ -334,6 +360,23 @@ export function bookUrl({ fromCity, toCity, date, seatClass }) {
   return `https://eticket.railway.gov.bd/booking/train/search?${q}`;
 }
 
+// Search identity used to ignore stale scan results after the user
+// changes journey in-page without reloading.
+export function searchSignature(search) {
+  if (!search) return "";
+  return [search.fromcity, search.tocity, search.doj, search.class]
+    .map((v) => String(v || "").trim().toLowerCase()).join("|");
+}
+
+// Quick phase can stop once the user already has a useful full-journey
+// choice. Check more remains available for cheaper/other options.
+export function shouldStopQuickPhase(options) {
+  if (!options?.length) return false;
+  if (options.some((o) => o.gap === 0 && o.tickets === 1)) return true;
+  const full = options.filter((o) => o.gap === 0);
+  return full.length >= 2 && options.length >= 3;
+}
+
 // ---------- request budget (ban prevention) ----------
 
 // Rolling budget: >= minSpacingMs between requests and at most
@@ -345,18 +388,37 @@ export class RequestBudget {
     this.safety = safety;
     this.times = [];
     this.lockedUntil = 0;
+    this.sincePause = 0;
+    this.pauseUntil = 0;
   }
-  record(now) {
+  configure(overrides = {}) {
+    // Preserve an existing protective pause so Stop + Find cannot
+    // bypass it by reconfiguring the same budget.
+    this.safety = { ...SAFETY, ...overrides };
+  }
+  record(now, { batch = true } = {}) {
+    if (batch) this.sincePause++;
+    if (batch && this.sincePause >= (this.safety.batchSize ?? Infinity)) {
+      this.sincePause = 0;
+      this.pauseUntil = Math.max(this.pauseUntil, now + this.safety.batchPauseMs);
+    }
     this.times.push(now);
+    this.times.sort((a, b) => a - b);
     this.times = this.times.filter((t) => now - t < this.safety.windowMs);
+  }
+  remaining(now) {
+    if (now < this.lockedUntil) return 0;
+    const recent = this.times.filter((t) => now - t < this.safety.windowMs);
+    return Math.max(0, this.safety.maxPerMinute - recent.length);
   }
   // Milliseconds to wait before the next request is allowed (0 = now).
   waitMs(now) {
     if (now < this.lockedUntil) return this.lockedUntil - now;
     const recent = this.times.filter((t) => now - t < this.safety.windowMs);
-    let wait = 0;
+    let wait = Math.max(0, this.pauseUntil - now);
     if (recent.length) {
-      wait = Math.max(wait, this.safety.minSpacingMs - (now - recent[recent.length - 1]));
+      const spacing = this.safety.minSpacingMs;
+      wait = Math.max(wait, spacing - (now - recent[recent.length - 1]));
     }
     if (recent.length >= this.safety.maxPerMinute) {
       wait = Math.max(wait, this.safety.windowMs - (now - recent[0]));
@@ -365,5 +427,8 @@ export class RequestBudget {
   }
   lockForBlock(now) {
     this.lockedUntil = now + this.safety.blockLockMs;
+  }
+  lockedRemaining(now) {
+    return Math.max(0, this.lockedUntil - now);
   }
 }

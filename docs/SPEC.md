@@ -1,3 +1,5 @@
+> Historical spec from the first build. Current behaviour is described in README.md and CHANGELOG.md; timing, popup, Android, and API details below may be superseded.
+
 # Rail Split Finder: build spec
 
 ## Goal

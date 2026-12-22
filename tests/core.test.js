@@ -5,6 +5,7 @@ import {
   displayStation, findStationIndex, parseRoutesResponse,
   stopDayOffsets, legDate, parseSearchResponse, candidatePairs,
   buildOptions, rankOptions, optionWarnings, bookUrl, RequestBudget,
+  searchSignature, shouldStopQuickPhase,
   SAFETY,
 } from "../src/core.js";
 
@@ -60,7 +61,7 @@ test("parseRoutesResponse and parseSearchResponse shapes", () => {
 
 test("candidate pairs: direct first, all overlap journey", () => {
   const pairs = candidatePairs({ stops: simantaStops, fromIdx: 0, toIdx: 5, nearby: 2 });
-  assert.deepEqual(pairs[0], { fromIdx: 0, toIdx: 5 });
+  assert.deepEqual(pairs[0], { fromIdx: 0, toIdx: 5, phase: "quick" });
   assert.ok(pairs.every((p) => p.fromIdx < 5 && p.toIdx > 0));
 });
 
@@ -80,17 +81,17 @@ test("buildOptions: split with fare incl. Tk20 per seat per leg", () => {
 
 test("persons: leg without enough online seats is excluded", () => {
   const legs = [leg(0, 2, "S_CHAIR", 185, 5), leg(2, 5, "S_CHAIR", 330, 2)];
-  assert.equal(buildOptions({ legs, fromIdx: 0, toIdx: 5, persons: 3 }).length, 0);
+  assert.equal(buildOptions({ legs, fromIdx: 0, toIdx: 5, persons: 3, seatPreference: ["S_CHAIR"] }).length, 0);
 });
 
 test("gap options allowed up to maxGap total, warned in plain words", () => {
   const legs = [leg(0, 2, "S_CHAIR", 185, 5), leg(3, 5, "S_CHAIR", 300, 4)];
-  const opts = buildOptions({ legs, fromIdx: 0, toIdx: 5, maxGap: 2 });
+  const opts = buildOptions({ legs, fromIdx: 0, toIdx: 5, maxGap: 2, seatPreference: ["S_CHAIR"] });
   assert.equal(opts.length, 1);
   assert.equal(opts[0].gap, 1);
   const warnings = optionWarnings(opts[0], { stops: simantaStops, fromIdx: 0, toIdx: 5 });
   assert.ok(warnings.some((w) => w.startsWith("NO TICKET")));
-  assert.equal(buildOptions({ legs, fromIdx: 0, toIdx: 5, maxGap: 0 }).length, 0);
+  assert.equal(buildOptions({ legs, fromIdx: 0, toIdx: 5, maxGap: 0, seatPreference: ["S_CHAIR"] }).length, 0);
 });
 
 test("ranking: full coverage beats gap, preferred class before fare", () => {
@@ -160,7 +161,7 @@ test("first 24 pairs cover split points across a long route", () => {
   const stops = Array.from({ length: 24 }, (_, i) => ({ city: "S" + i }));
   const pairs = candidatePairs({ stops, fromIdx: 5, toIdx: 23, nearby: 2 })
     .slice(0, 24);
-  assert.deepEqual(pairs[0], { fromIdx: 5, toIdx: 23 }); // direct first
+  assert.deepEqual(pairs[0], { fromIdx: 5, toIdx: 23, phase: "quick" }); // direct first
   const starts = new Set(pairs.map((p) => p.fromIdx));
   const ends = new Set(pairs.map((p) => p.toIdx));
   // Split stations in the middle of the route are reachable both ways.
@@ -168,4 +169,72 @@ test("first 24 pairs cover split points across a long route", () => {
     assert.ok(ends.has(s), "leg ending at " + s);
     assert.ok(starts.has(s), "leg starting at " + s);
   }
+});
+
+test("candidate pairs respect max tickets, nearby, and gap settings", () => {
+  const one = candidatePairs({ stops: simantaStops, fromIdx: 0, toIdx: 5,
+    nearby: 0, maxGap: 0, maxTickets: 1 });
+  assert.deepEqual(one, [{ fromIdx: 0, toIdx: 5, phase: "quick" }]);
+  const noGap = candidatePairs({ stops: simantaStops, fromIdx: 0, toIdx: 5,
+    nearby: 0, maxGap: 0, maxTickets: 3 });
+  assert.ok(noGap.every((p) => p.fromIdx >= 0 && p.toIdx <= 5));
+  assert.ok(noGap.some((p) => p.fromIdx === 0 && p.toIdx === 2 && p.phase === "quick"));
+});
+
+test("quick phase stops only with a useful full-journey choice", () => {
+  assert.equal(shouldStopQuickPhase([]), false);
+  assert.equal(shouldStopQuickPhase([{ gap: 1, tickets: 2 }]), false);
+  assert.equal(shouldStopQuickPhase([{ gap: 0, tickets: 1 }]), true);
+  assert.equal(shouldStopQuickPhase([
+    { gap: 0, tickets: 2 }, { gap: 0, tickets: 2 }, { gap: 1, tickets: 2 },
+  ]), true);
+});
+
+test("search signature changes with journey", () => {
+  const a = { fromcity: "Khulna", tocity: "Parbatipur", doj: "23-Dec-2026", class: "S_CHAIR" };
+  assert.notEqual(searchSignature(a), searchSignature({ ...a, doj: "24-Dec-2026" }));
+  assert.equal(searchSignature(a), searchSignature({ ...a, fromcity: " khulna " }));
+});
+
+test("request budget remaining reflects rolling cap", () => {
+  const b = new RequestBudget();
+  const t0 = 2_000_000;
+  assert.equal(b.remaining(t0), SAFETY.maxPerMinute);
+  for (let i = 0; i < SAFETY.maxPerMinute; i++) b.record(t0 + i * SAFETY.minSpacingMs);
+  assert.equal(b.remaining(t0 + SAFETY.maxPerMinute * SAFETY.minSpacingMs), 0);
+  assert.ok(b.remaining(t0 + SAFETY.windowMs + 1) > 0);
+});
+
+test("pair checks stay responsive within the per-minute budget", () => {
+  const b = new RequestBudget();
+  let now = 3_000_000;
+  let maxWait = 0;
+  for (let i = 0; i < 25; i++) {
+    const wait = b.waitMs(now);
+    maxWait = Math.max(maxWait, wait);
+    now += wait;
+    b.record(now);
+  }
+  assert.ok(maxWait <= 25000, `max wait ${maxWait}ms`);
+});
+
+test("empty seat selection means no options, not all seat types", () => {
+  const legs = [leg(0, 5, "S_CHAIR", 495, 3)];
+  assert.equal(buildOptions({ legs, fromIdx: 0, toIdx: 5, seatPreference: [] }).length, 0);
+});
+
+test("invalid API payloads are errors, not no trains", () => {
+  assert.throws(() => parseSearchResponse({ data: {} }), /search data unavailable/);
+  assert.throws(() => parseRoutesResponse({ data: { routes: [] } }), /route data unavailable/);
+});
+
+test("batch pause counts pair checks and survives reconfigure", () => {
+  const b = new RequestBudget({ ...SAFETY, batchSize: 8, batchPauseMs: 35000, maxPerMinute: 12 });
+  const t0 = 4_000_000;
+  b.record(t0, { batch: false }); // site/direct helper request
+  b.record(t0 + 2500, { batch: false }); // train route
+  for (let i = 0; i < 8; i++) b.record(t0 + 5000 + i * 2500, { batch: true });
+  assert.ok(b.waitMs(t0 + 25000) >= 30000);
+  b.configure({ batchSize: 8, batchPauseMs: 35000, maxPerMinute: 12 });
+  assert.ok(b.waitMs(t0 + 25000) >= 30000);
 });

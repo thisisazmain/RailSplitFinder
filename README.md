@@ -1,59 +1,70 @@
-# Rail Split Finder
+# Rail Split Finder — Bangladesh Railway Split Ticket Finder
 
-**No direct ticket? Find split tickets in one check — without searching again and again.**
+**No direct Bangladesh Railway ticket? Find split-ticket options on the same train in one careful manual check.**
 
-Free browser extension for [Bangladesh Railway e-ticket](https://eticket.railway.gov.bd). Chrome + Firefox, computer browsers.
+Rail Split Finder is a free Chrome and Firefox extension for [Bangladesh Railway e-ticket](https://eticket.railway.gov.bd). When the direct train ticket is sold out, it checks whether the same train can be covered with two or three segmented tickets, so you do not have to search station by station. It shows each leg, dates and times, total fare including charges, online seats left, nearby-station options, and clear red warnings for any uncovered gap. You book every leg yourself on the official site — no auto-booking, seat holding, CAPTCHA, OTP, or payment handling.
 
-## Download
-Get the latest zip for your browser from [Releases](https://github.com/thisisazmain/RailSplitFinder/releases).
-
-## Install (1 minute)
-
-### Chrome
-1. Download `RailSplitFinder-chrome-....zip` from [Releases](https://github.com/thisisazmain/RailSplitFinder/releases) and unzip it. Keep the unzipped folder — do not delete it after installing.
-
-![Step 1: download the Chrome zip](docs/install-1-download.png)
-
-2. Open `chrome://extensions` in Chrome.
-3. Turn ON **Developer mode** (top right).
-4. Click **Load unpacked** and select the unzipped folder.
-
-![Step 2: Developer mode and Load unpacked](docs/install-2-extensions.png)
-
-5. Search your journey on the railway site — the panel appears on the right.
-
-To update later: download the new zip, unzip over the same folder, then click the reload icon on the extension card in `chrome://extensions`.
-
-### Firefox
-Unzip the Firefox zip → `about:debugging` → This Firefox → **Load Temporary Add-on** → select `manifest.json`. (Firefox Add-ons store version coming after Mozilla review.)
+**Install:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rail-split-finder/) · [Chrome/Firefox downloads](https://github.com/thisisazmain/RailSplitFinder/releases)
 
 ## How to use
-1. Search your journey normally on the railway site and log in.
-2. The Rail Split Finder panel appears on the right of the results page.
-3. Choose your train (or All trains), seat type, persons → **Find tickets**.
-4. Best split options appear first: legs, dates, times, seats left, total price including charges.
-5. Press **BOOK** on each leg and buy on the official site — scarcest leg first.
+
+1. Search your journey normally on Bangladesh Railway e-ticket and log in.
+2. Open the Rail Split Finder side panel. The toolbar popup contains Settings, Support, and Rail Pass information.
+3. Choose your train, seat types, and persons, then press **Find tickets**.
+4. Available ways for each seat type and the best split options appear as checking progresses.
+5. Checking continues automatically with a protective countdown.
+6. Press **BOOK** on each leg and buy on the official site — scarcest leg first.
 
 ## What it finds
+
 - Up to **3 tickets** on the same train covering your journey
+- Every seat type, with available **ways** visible without opening the dropdown
 - Start/end up to **2 stations** before or after yours
-- Small gaps (max 2 stations) clearly warned in red: **NO TICKET** for that stretch
-- Correct dates even when the train crosses midnight
+- Small gaps, clearly warned in red: **NO TICKET** for that stretch
+- Correct leg dates even when the train crosses midnight
 - Only online-bookable seats counted
+- Firefox Android-compatible declaration and mobile panel layout (real-device testing still in progress)
 
 ## Safe for your railway ID
-- You press Find yourself — nothing runs automatically
-- One request at a time, slow spacing, max 8 requests per minute
-- Visible protective pauses; stops immediately if the site says slow down
-- No auto-booking, no seat holding, no CAPTCHA/OTP/payment handling
-- Your login stays in your browser; nothing is sent anywhere except the railway site
 
-## Good to know
-- Seats are **not held** until you book — buy the scarcest leg first
-- A full check takes about 2–3 minutes because of the careful timing
-- Phone Chrome does not support extensions; use a computer browser
+- You press Find yourself — nothing searches automatically
+- One request at a time with visible protective pauses; the same Find continues automatically
+- Default **Fast pairs**: 8 pair checks, then a 35-second pause, up to 12 requests per rolling minute
+- Safer **Balanced** and **Gentle** paces in Settings keep a maximum of 8 requests per rolling minute
+- Visible protective countdown; stops immediately if the site says slow down, with no automatic retry
+- No auto-booking, seat holding, CAPTCHA/OTP/payment handling, or identity hiding
+- Your login stays in your browser; requests go only to the railway e-ticket site and its booking API
+
+No timing can be guaranteed safe because Bangladesh Railway can change its rules. Always follow the current official purchase rules and transaction limits.
+
+## Install
+
+**Firefox desktop:** install from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rail-split-finder/). Firefox Android support is included in v0.3.0 and becomes installable after that update is approved on Firefox Add-ons.
+
+**Chrome:** download the Chrome zip from [Releases](https://github.com/thisisazmain/RailSplitFinder/releases), unzip it, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the unzipped folder.
+
+Chrome for Android does not support extensions. On Android, use Firefox.
+
+![Download the Chrome zip from GitHub Releases](docs/install-1-download.png)
+
+![Load the unzipped folder from chrome://extensions](docs/install-2-extensions.png)
+
+## FAQ
+
+### What is a split ticket?
+A split ticket covers one journey with two or three separate tickets on the same train. For example, Khulna → Bheramara plus Bheramara → Parbatipur. You may need to change seat at the split station.
+
+### Does it book or hold seats?
+No. It only finds options and gives BOOK links. Seats are not held until you complete booking on the official site.
+
+### Why does checking pause?
+The pause spaces requests out to reduce the chance of a temporary block. Results appear as pairs are checked, and the same Find continues automatically after the countdown. Balanced and Gentle are the safer paces if you prefer a stricter per-minute cap.
+
+### সরাসরি ট্রেনের টিকিট না পেলে কী করবেন?
+সরাসরি টিকিট শেষ হয়ে গেলে Rail Split Finder একই ট্রেনে ভেঙে টিকিট কাটার সম্ভাব্য উপায় খুঁজে দেখায়। কোন সিট টাইপে কতটি উপায় আছে, মোট ভাড়া, অনলাইন সিট এবং টিকিট ছাড়া কোনো অংশ থাকলে তার সতর্কতা দেখা যায়। প্রতিটি টিকিট অফিসিয়াল ওয়েবসাইটে নিজে কিনতে হবে।
 
 ## Build from source
+
 ```bash
 npm test
 python3 tools/make-icon.py
@@ -61,7 +72,8 @@ node build.mjs   # dist/chrome + dist/firefox
 ```
 
 ## Found a bug? Need help?
-Open an issue: https://github.com/thisisazmain/RailSplitFinder/issues
+
+Open an issue: https://github.com/thisisazmain/RailSplitFinder/issues  
 Please add a screenshot (hide your name/phone) and the version shown in the panel.
 
-Made by **Azmain**. MIT License. Not affiliated with Bangladesh Railway.
+Made by **thisisazmain**. MIT License. Not affiliated with Bangladesh Railway.

@@ -1,15 +1,38 @@
 {
   "manifest_version": 3,
   "name": "Rail Split Finder",
-  "version": "0.2.8",
-  "description": "Find split-ticket options on Bangladesh Railway e-ticket without repeated searching.",
-  "permissions": [],
-  "host_permissions": ["https://eticket.railway.gov.bd/*", "https://railspaapi.shohoz.com/*"],
-  "background": { "service_worker": "src/background.js", "type": "module" },
-  "content_scripts": [{
-    "matches": ["https://eticket.railway.gov.bd/booking/train/search*"],
-    "js": ["src/content.js"],
-    "run_at": "document_idle"
-  }],
-  "icons": { "128": "icons/icon128.png" }
+  "version": "0.3.0",
+  "description": "No direct Bangladesh Railway ticket? Find split-ticket options on the same train, with fares and online seats.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://eticket.railway.gov.bd/*",
+    "https://railspaapi.shohoz.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://eticket.railway.gov.bd/*"
+      ],
+      "js": [
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Rail Split Finder",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  }
 }
