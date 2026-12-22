@@ -6,6 +6,8 @@ Rail Split Finder is a free Chrome and Firefox extension for [Bangladesh Railway
 
 **Install:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rail-split-finder/) · [Chrome/Firefox downloads](https://github.com/thisisazmain/RailSplitFinder/releases)
 
+<p align="center"><img src="docs/screenshots/rail-split-finder.png" alt="Rail Split Finder showing Bangladesh Railway split ticket options with seat availability and total fares" width="380"></p>
+
 ## How to use
 
 1. Search your journey normally on Bangladesh Railway e-ticket and log in.
