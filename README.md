@@ -2,7 +2,9 @@
 
 **No direct Bangladesh Railway ticket? Find split-ticket options on the same train in one careful manual check.**
 
-Rail Split Finder is a free Chrome and Firefox extension for [Bangladesh Railway e-ticket](https://eticket.railway.gov.bd). When the direct train ticket is sold out, it checks whether the same train can be covered with two or three segmented tickets, so you do not have to search station by station. It shows each leg, dates and times, total fare including charges, online seats left, nearby-station options, and clear red warnings for any uncovered gap. You book every leg yourself on the official site — no auto-booking, seat holding, CAPTCHA, OTP, or payment handling.
+Direct ticket sold out? That's exactly when I needed this. Searching station by station on the Bangladesh Railway e-ticket site, again and again, just to find a split ticket on the same train — it's painful. Rail Split Finder does that checking for you in one careful manual check.
+
+It shows each leg with dates and times, seats left, and the total fare including charges. If there's a gap with no ticket, it warns you clearly in red. You still book every leg yourself on the official site — no auto-booking, no seat holding, and it never touches your password, OTP, CAPTCHA, or payment. Free for Chrome and Firefox.
 
 **Install:** [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/rail-split-finder/) · [Chrome/Firefox downloads](https://github.com/thisisazmain/RailSplitFinder/releases)
 
